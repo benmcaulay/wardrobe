@@ -10,7 +10,7 @@
  *  2. **Gemini** otherwise. It can identify the product from its own knowledge
  *     but has no web access, so `priceCents` stays 0 and `url` stays empty
  *     rather than being invented — .env.example already noted that fabricated
- *     prices make the wishlist budget at /closet/wishlist meaningless.
+ *     prices make the wishlist budget meaningless.
  *  3. **Stub** when neither is configured, so offline dev still exercises the
  *     flow.
  *

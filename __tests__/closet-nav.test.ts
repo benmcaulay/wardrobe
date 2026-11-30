@@ -32,7 +32,7 @@ describe("isNavItemActive", () => {
     const closet = item("/closet", true);
     expect(isNavItemActive(closet, "/closet")).toBe(true);
     expect(isNavItemActive(closet, "/closet/sell")).toBe(false);
-    expect(isNavItemActive(closet, "/closet/wishlist")).toBe(false);
+    expect(isNavItemActive(closet, "/closet/space")).toBe(false);
   });
 
   it("ignores a trailing slash", () => {
@@ -46,16 +46,16 @@ describe("isNavItemActive", () => {
   });
 
   it("does not match an unrelated section", () => {
-    expect(isNavItemActive(item("/closet/sell"), "/closet/wishlist")).toBe(false);
-    expect(isNavItemActive(item("/closet/wishlist"), "/settings")).toBe(false);
+    expect(isNavItemActive(item("/closet/sell"), "/closet/space")).toBe(false);
+    expect(isNavItemActive(item("/closet/space"), "/settings")).toBe(false);
   });
 });
 
 describe("activeNavItem", () => {
   it("prefers the most specific match over the hub", () => {
-    // Both /closet and /closet/wishlist would match without exact handling;
-    // the wishlist entry has to win.
-    expect(activeNavItem("/closet/wishlist")?.href).toBe("/closet/wishlist");
+    // Both /closet and /closet/space would match without exact handling;
+    // the space entry has to win.
+    expect(activeNavItem("/closet/space")?.href).toBe("/closet/space");
     expect(activeNavItem("/closet/sell/listings")?.href).toBe("/closet/sell");
   });
 

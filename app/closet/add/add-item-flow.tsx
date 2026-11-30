@@ -424,8 +424,17 @@ export function AddItemFlow({
     const ready = buildReadyState(previewUrl, analyzeRes, pendingFormPatch ?? {}, categories, primaryOwnerId);
     setState(ready);
     setPendingFormPatch(null);
-    if (webMatchAutofill && analyzeRes.bundle.matches.length > 0 && webSearchResults.length === 0) {
-      setWebSearchResults(analyzeRes.bundle.matches);
+    if (webMatchAutofill) {
+      if (analyzeRes.bundle.matches.length > 0 && webSearchResults.length === 0) {
+        setWebSearchResults(analyzeRes.bundle.matches);
+      }
+    } else {
+      // Bringing your own photo means you've found the piece: the keyword
+      // search that led here has done its job, and a grid of near-misses under
+      // the real photo just reads as "pick one of these". Any fields a picked
+      // listing already filled stay filled.
+      setWebSearchQuery("");
+      setWebSearchResults([]);
     }
 
     // The category gate refuses an unclassifiable item, and prefill ships

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { decode, type Color, type Season } from "@/lib/json";
 import { wornOnFromLocalDate, wornOnToISODate } from "@/lib/wear/rollup";
@@ -1541,26 +1540,6 @@ export function RandomOutfitBuilder({
                     )}
                   </button>
 
-                  {/*
-                    Tap the gap to want one. The rule already knows what shape
-                    belongs here, so an unfilled slot is the most specific
-                    statement of a wardrobe gap this app ever gets to make —
-                    better than any inference on the wishlist page, which has to
-                    guess from category counts.
-                  */}
-                  {!item ? (
-                    <Link
-                      href={`/closet/wishlist?want=${encodeURIComponent(slot.categories[0] ?? "")}`}
-                      data-keep-selection
-                      /* No article: categories are user-named and arrive
-                         singular, plural and uncountable, so "Add a
-                         {category}" produced "Add a shoes". */
-                      title={`Add to wishlist: ${slot.categories.join(" or ")}`}
-                      className="absolute bottom-0.5 right-0.5 grid h-5 w-5 place-items-center rounded-full border border-ink/15 bg-surface text-[11px] leading-none text-ink-muted opacity-0 shadow-tile transition hover:text-ink focus-visible:opacity-100 group-hover/canvas:opacity-100"
-                    >
-                      +<span className="sr-only">Add to wishlist</span>
-                    </Link>
-                  ) : null}
                 </div>
               );
             })}
