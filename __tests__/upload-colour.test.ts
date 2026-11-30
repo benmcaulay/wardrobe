@@ -5,7 +5,10 @@ import sharp from "sharp";
 import { saveImageBuffer } from "../lib/uploads";
 import { getObject } from "../lib/storage";
 
-const P3 = "/System/Library/ColorSync/Profiles/Display P3.icc";
+// sharp's bundled Display P3 profile. This used to be the macOS system copy
+// under /System/Library/ColorSync, which doesn't exist on the Linux CI runner —
+// so the fixture went out untagged and the test failed there on every push.
+const P3 = "p3";
 const TEST_USER = "icc-test-user";
 
 async function p3Jpeg(): Promise<Buffer> {

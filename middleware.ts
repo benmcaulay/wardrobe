@@ -55,7 +55,40 @@ export function middleware(req: NextRequest) {
     url.pathname = "/";
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  return refreshSessionCookie(req, NextResponse.next());
+}
+
+/** NextAuth's default database-session lifetime, which authOptions keeps. */
+const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60;
+
+/**
+ * Slide the session cookie's expiry forward on every signed-in visit.
+ *
+ * Without this you were signed out exactly 30 days after signing in, however
+ * much you'd used the app since. getServerSession() does extend the Session
+ * row in the database, but when called from a server component it swallows
+ * the refreshed cookie (its response stub's setCookie is a no-op), and nothing
+ * here calls /api/auth/session — the only other place NextAuth re-issues it.
+ * So the row lived on while the browser's copy of its token quietly expired.
+ *
+ * Middleware is the one layer that sees every navigation and may set cookies.
+ * The attributes mirror NextAuth's own session cookie so this overwrites it
+ * rather than adding a second one. If the row has really expired, the cookie
+ * outliving it is harmless: requireUser() still finds no session.
+ */
+function refreshSessionCookie(req: NextRequest, res: NextResponse): NextResponse {
+  for (const name of ["__Secure-next-auth.session-token", "next-auth.session-token"]) {
+    const value = req.cookies.get(name)?.value;
+    if (!value) continue;
+    res.cookies.set(name, value, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: name.startsWith("__Secure-"),
+      maxAge: SESSION_MAX_AGE_S,
+    });
+  }
+  return res;
 }
 
 export const config = {
