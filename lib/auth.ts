@@ -1,9 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { User } from "@prisma/client";
-import { getServerSession } from "next-auth";
 import { prisma } from "./db";
-import { authOptions } from "./auth-options";
 
 export { DEMO_USER_COOKIE, DEMO_USER_EMAIL, demoModeEnabled } from "./auth-shared";
 import { DEMO_USER_COOKIE, DEMO_USER_EMAIL, demoModeEnabled } from "./auth-shared";
@@ -27,16 +25,67 @@ export async function getOrCreateDemoUser(): Promise<User> {
  * need a user should use requireUser() instead.
  */
 export async function getCurrentUser(): Promise<User | null> {
-  const session = await getServerSession(authOptions);
-  const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
-  if (sessionUserId) {
-    return prisma.user.findUnique({ where: { id: sessionUserId } });
-  }
+  const sessionUser = await userFromSessionCookie();
+  if (sessionUser) return sessionUser;
   if (demoModeEnabled()) {
     const uid = cookies().get(DEMO_USER_COOKIE)?.value;
     if (uid) return prisma.user.findUnique({ where: { id: uid } });
   }
   return null;
+}
+
+const SESSION_COOKIES = ["__Secure-next-auth.session-token", "next-auth.session-token"];
+/** NextAuth's defaults, which authOptions keeps: 30-day sessions, slid daily. */
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_UPDATE_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The signed-in user, read straight from the Session row the cookie names.
+ *
+ * This replaces getServerSession(), which signed people out at random. When its
+ * database lookup throws — a pooled connection gone stale after a few idle
+ * minutes, a Supavisor hiccup, a cold start — NextAuth logs SESSION_ERROR and
+ * returns *no session*, which requireUser() can't tell from "signed out", so
+ * a perfectly valid login got bounced to the landing page every few minutes.
+ *
+ * Here only a genuinely missing or expired row means signed out. A failing
+ * lookup is retried once, and if it still fails it throws: an error page you
+ * can refresh, not a trip back through the magic-link email.
+ */
+async function userFromSessionCookie(): Promise<User | null> {
+  const jar = cookies();
+  const token = SESSION_COOKIES.map((n) => jar.get(n)?.value).find(Boolean);
+  if (!token) return null;
+
+  const row = await withOneRetry(() =>
+    prisma.session.findUnique({ where: { sessionToken: token }, include: { user: true } }),
+  );
+  if (!row) return null;
+
+  const now = Date.now();
+  if (row.expires.getTime() < now) {
+    await prisma.session.deleteMany({ where: { sessionToken: token } }).catch(() => {});
+    return null;
+  }
+
+  // Slide the expiry the way NextAuth would, at most once a day. Best effort:
+  // failing to extend a valid session is no reason to refuse this request.
+  if (row.expires.getTime() - SESSION_MAX_AGE_MS + SESSION_UPDATE_AGE_MS <= now) {
+    await prisma.session
+      .update({ where: { sessionToken: token }, data: { expires: new Date(now + SESSION_MAX_AGE_MS) } })
+      .catch(() => {});
+  }
+  return row.user;
+}
+
+async function withOneRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (first) {
+    console.error(JSON.stringify({ level: "warn", event: "auth.session-lookup.retry", error: String(first) }));
+    await new Promise((r) => setTimeout(r, 250));
+    return fn();
+  }
 }
 
 /**
