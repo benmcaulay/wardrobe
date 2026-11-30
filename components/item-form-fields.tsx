@@ -299,7 +299,7 @@ export function ItemFormFields({
         </Field>
       </div>
 
-      <Field label="Owner">
+      <Field label="Tab">
         <div className="flex flex-wrap gap-2">
           {ownerChips.map((owner) => {
             const checked = value.owners.includes(owner.id);

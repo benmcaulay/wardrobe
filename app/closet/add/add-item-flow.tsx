@@ -102,6 +102,11 @@ type Props = {
   ownersList: Owner[];
   colorOptions: Color[];
   webMatchAutofill: boolean;
+  /**
+   * The closet tab you were looking at when you pressed +. New pieces start
+   * there instead of always on the first tab. Ignored unless it's on the roster.
+   */
+  defaultOwnerId?: string | null;
 };
 
 function getClipboardImageFile(e: ClipboardEvent): File | null {
@@ -183,8 +188,12 @@ export function AddItemFlow({
   ownersList,
   colorOptions,
   webMatchAutofill,
+  defaultOwnerId,
 }: Props) {
-  const primaryOwnerId = ownersList[0]?.id ?? DEFAULT_OWNERS[0]!.id;
+  const primaryOwnerId =
+    (defaultOwnerId && ownersList.some((o) => o.id === defaultOwnerId) ? defaultOwnerId : null) ??
+    ownersList[0]?.id ??
+    DEFAULT_OWNERS[0]!.id;
   const [state, setState] = useState<FlowState>({ kind: "idle" });
   const [credits, setCredits] = useState(initialCredits);
   const [webcam, setWebcam] = useState<null | { facing: "environment" | "user" }>(null);

@@ -10,7 +10,13 @@ import { getOwnersFromPrefs } from "@/lib/owners";
 import { webMatchAutofillEnabled } from "@/lib/web-match-autofill";
 import { AddItemFlow } from "./add-item-flow";
 
-export default async function AddItemPage() {
+export default async function AddItemPage({
+  searchParams,
+}: {
+  searchParams?: { owner?: string | string[] };
+}) {
+  const ownerParam = searchParams?.owner;
+  const defaultOwnerId = typeof ownerParam === "string" ? ownerParam : null;
   const user = await requireUser();
   const dbUser = await prisma.user.findUnique({
     where: { id: user.id },
@@ -43,6 +49,7 @@ export default async function AddItemPage() {
         ownersList={ownersList}
         colorOptions={colorOptions}
         webMatchAutofill={webMatchAutofill}
+        defaultOwnerId={defaultOwnerId}
       />
     </main>
   );

@@ -631,7 +631,7 @@ export function ScanClient({
 
           <fieldset className="space-y-3">
             <legend className="text-xs uppercase tracking-wide text-ink-muted mb-2">
-              Whose clothes are these?
+              Which tab do these go in?
             </legend>
             <div className="flex flex-wrap gap-2">
               {ownerRoster.map((owner) => {
@@ -765,7 +765,7 @@ export function ScanClient({
             Continue
           </button>
           {batchOwnerIds.length === 0 && (
-            <p className="text-xs text-ink-muted">Pick at least one owner to continue.</p>
+            <p className="text-xs text-ink-muted">Pick at least one tab to continue.</p>
           )}
         </section>
       )}
@@ -823,7 +823,7 @@ export function ScanClient({
               {ownerRoster
                 .filter((o) => batchOwnerIds.includes(o.id))
                 .map((o) => o.name)
-                .join(" + ") || "No owner"}{" "}
+                .join(" + ") || "No tab"}{" "}
               <button
                 type="button"
                 onClick={() => setPhase("declare")}

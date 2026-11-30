@@ -185,7 +185,7 @@ export function PhotosPicker({
 
           <label className="space-y-1">
             <span className="block text-[11px] uppercase tracking-wide text-ink-muted">
-              Whose closet
+              Which tab
             </span>
             <select
               value={ownerId}

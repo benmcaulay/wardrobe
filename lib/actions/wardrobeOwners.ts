@@ -42,12 +42,12 @@ function revalidateOwnerSurfaces() {
 export async function addWardrobeOwner(raw: string): Promise<Result> {
   const user = await requireUser();
   const name = raw.trim();
-  if (!name) return { ok: false, error: "Enter an owner name" };
+  if (!name) return { ok: false, error: "Enter a tab name" };
 
   const { prefs, owners } = await loadRoster(user.id);
   const nameKey = normalizeOwnerName(name);
   if (owners.some((o) => normalizeOwnerName(o.name) === nameKey)) {
-    return { ok: false, error: "That owner already exists" };
+    return { ok: false, error: "That tab already exists" };
   }
 
   const id = uniqueOwnerId(ownerIdFromName(name), new Set(owners.map((o) => o.id)));
@@ -64,15 +64,15 @@ export async function renameWardrobeOwner(fromName: string, toName: string): Pro
   const user = await requireUser();
   const oldKey = normalizeOwnerName(fromName);
   const newName = toName.trim();
-  if (!oldKey) return { ok: false, error: "Invalid owner" };
-  if (!newName) return { ok: false, error: "Enter an owner name" };
+  if (!oldKey) return { ok: false, error: "Invalid tab" };
+  if (!newName) return { ok: false, error: "Enter a tab name" };
 
   const { prefs, owners } = await loadRoster(user.id);
   const idx = owners.findIndex((o) => normalizeOwnerName(o.name) === oldKey);
-  if (idx === -1) return { ok: false, error: "Owner not found" };
+  if (idx === -1) return { ok: false, error: "Tab not found" };
   const newKey = normalizeOwnerName(newName);
   if (newKey !== oldKey && owners.some((o) => normalizeOwnerName(o.name) === newKey)) {
-    return { ok: false, error: "That owner name already exists" };
+    return { ok: false, error: "That tab name already exists" };
   }
 
   // Rename keeps the stable id, so items that reference this owner are untouched.
@@ -88,13 +88,13 @@ export async function renameWardrobeOwner(fromName: string, toName: string): Pro
 export async function removeWardrobeOwner(name: string): Promise<Result> {
   const user = await requireUser();
   const removedKey = normalizeOwnerName(name);
-  if (!removedKey) return { ok: false, error: "Invalid owner" };
+  if (!removedKey) return { ok: false, error: "Invalid tab" };
 
   const { prefs, owners } = await loadRoster(user.id);
   const removed = owners.find((o) => normalizeOwnerName(o.name) === removedKey);
-  if (!removed) return { ok: false, error: "Owner not in list" };
+  if (!removed) return { ok: false, error: "Tab not in list" };
   const nextRoster = owners.filter((o) => o.id !== removed.id);
-  if (nextRoster.length === 0) return { ok: false, error: "Keep at least one owner" };
+  if (nextRoster.length === 0) return { ok: false, error: "Keep at least one tab" };
 
   const clean = stripLegacyCategoryFields(prefs);
   clean.owners = sanitizeOwnersList(nextRoster);

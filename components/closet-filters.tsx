@@ -359,7 +359,7 @@ function OwnerFilter({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label="Owner"
+        aria-label="Tab"
         className={`inline-flex max-w-[200px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs capitalize transition ${
           active
             ? "border-ink/30 bg-paper-warm text-ink"
@@ -374,7 +374,7 @@ function OwnerFilter({
       {open && (
         <div
           role="listbox"
-          aria-label="Owner filter"
+          aria-label="Tab filter"
           className="absolute left-0 top-full z-30 mt-1 min-w-[160px] rounded-xl border border-ink/10 bg-surface p-1.5 shadow-lg"
         >
           {segments.map((seg) => {

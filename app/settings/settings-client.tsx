@@ -442,7 +442,7 @@ export function SettingsClient({
   function handleDeleteOwner(name: string) {
     if (
       !confirm(
-        `Remove “${name}” as an owner?\nItems owned by ${name} will fall back to your first owner.`,
+        `Remove the “${name}” tab?\nItems in ${name} will move to your first tab.`,
       )
     )
       return;
@@ -752,13 +752,14 @@ export function SettingsClient({
       </section>
 
       <section className="space-y-4">
-        <h3 className="text-xs uppercase tracking-wide text-ink-muted">Owners</h3>
+        <h3 className="text-xs uppercase tracking-wide text-ink-muted">Tabs</h3>
         <p className="text-sm text-ink-muted">
-          Who a piece belongs to. Shown as chips when adding or editing, and as the{" "}
+          The tabs your closet is split into. Shown as chips when adding or editing, and as the{" "}
           <span className="text-ink">Everyone / Shared</span> switcher at the top of your closet.
-          A piece can have more than one owner — that&apos;s a shared item. Click a name to rename;
-          drag the ⋮⋮ handle to reorder (the first owner is the default for new pieces). Keep at
-          least one.
+          A piece can be in more than one tab — that&apos;s a shared item. New pieces start in the
+          tab you&apos;re viewing when you press +. Click a name to rename; drag the ⋮⋮ handle to
+          reorder (the first tab is the default when you&apos;re viewing Everyone). Keep at least
+          one.
         </p>
         <div className="flex items-center gap-2">
           <input
