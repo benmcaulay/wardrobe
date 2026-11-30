@@ -78,6 +78,47 @@ async function userFromSessionCookie(): Promise<User | null> {
   return row.user;
 }
 
+const SESSION_ID_CACHE_MS = 60_000;
+const sessionIdCache = new Map<string, { userId: string; expiresMs: number; cachedAt: number }>();
+
+/**
+ * Just the signed-in user's id, for hot paths like /api/images that need to
+ * know *who* but nothing else about them.
+ *
+ * Every closet tile is its own image request, so these used to cost one full
+ * session+user query each — a page load's worth of them at once was what
+ * exhausted the database's connection cap. This selects two columns and keeps
+ * the answer for a minute per warm instance. A minute of staleness is safe:
+ * sign-out clears the cookie, so the token stops arriving anyway.
+ */
+export async function getCurrentUserId(): Promise<string | null> {
+  const jar = cookies();
+  const token = SESSION_COOKIES.map((n) => jar.get(n)?.value).find(Boolean);
+  if (token) {
+    const now = Date.now();
+    const hit = sessionIdCache.get(token);
+    if (hit && now - hit.cachedAt < SESSION_ID_CACHE_MS && hit.expiresMs > now) return hit.userId;
+
+    const row = await withOneRetry(() =>
+      prisma.session.findUnique({
+        where: { sessionToken: token },
+        select: { userId: true, expires: true },
+      }),
+    );
+    if (row && row.expires.getTime() > now) {
+      if (sessionIdCache.size > 500) sessionIdCache.clear();
+      sessionIdCache.set(token, { userId: row.userId, expiresMs: row.expires.getTime(), cachedAt: now });
+      return row.userId;
+    }
+    sessionIdCache.delete(token);
+  }
+  if (demoModeEnabled()) {
+    const uid = cookies().get(DEMO_USER_COOKIE)?.value;
+    if (uid) return (await getCurrentUser())?.id ?? null;
+  }
+  return null;
+}
+
 async function withOneRetry<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
