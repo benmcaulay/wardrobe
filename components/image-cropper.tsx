@@ -6,6 +6,8 @@ import Cropper, { type Area } from "react-easy-crop";
 /** Below 1 the image is smaller than the crop frame so you can pan (e.g. center shoes with margins). */
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
+/** Mirrors MAX_EDGE_PX in lib/uploads.ts (not imported: that module pulls in sharp). */
+const UPLOAD_MAX_EDGE_PX = 2560;
 
 type Props = {
   /** Object URL for the source image. */
@@ -250,12 +252,16 @@ async function fitWholeToSquareBlob(src: string): Promise<Blob> {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
   const side = Math.max(w, h, 1);
+  // Same upload ceiling as cropToBlob — see the note there.
+  const scale = Math.min(1, UPLOAD_MAX_EDGE_PX / side);
 
   const canvas = document.createElement("canvas");
-  canvas.width = side;
-  canvas.height = side;
+  canvas.width = Math.max(1, Math.round(side * scale));
+  canvas.height = canvas.width;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context unavailable");
+  ctx.imageSmoothingQuality = "high";
+  ctx.scale(scale, scale);
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, side, side);
@@ -269,10 +275,21 @@ async function cropToBlob(src: string, area: Area): Promise<Blob> {
   const canvas = document.createElement("canvas");
   const outW = Math.max(1, Math.round(area.width));
   const outH = Math.max(1, Math.round(area.height));
-  canvas.width = outW;
-  canvas.height = outH;
+  /*
+   * Export no larger than the server keeps (MAX_EDGE_PX in lib/uploads.ts).
+   *
+   * This used to export at the photo's native size. A phone photo at q0.92 is
+   * 4–8 MB, so "Analyzing…" sat for ages on the upload alone — and past 4.5 MB
+   * Vercel rejects the request outright, which left the spinner up forever.
+   * The server shrinks to 2560 regardless, so the extra pixels were pure cost.
+   */
+  const scale = Math.min(1, UPLOAD_MAX_EDGE_PX / Math.max(outW, outH));
+  canvas.width = Math.max(1, Math.round(outW * scale));
+  canvas.height = Math.max(1, Math.round(outH * scale));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context unavailable");
+  ctx.imageSmoothingQuality = "high";
+  ctx.scale(scale, scale);
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, outW, outH);

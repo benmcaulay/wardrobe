@@ -422,7 +422,15 @@ export function AddItemFlow({
     const file = new File([blob], "garment.jpg", { type: "image/jpeg" });
     const formData = new FormData();
     formData.append("image", file);
-    const analyzeRes = await analyzeUpload(formData);
+    // A rejected action (request too large, function timeout, a crash) throws
+    // rather than returning ok:false. Unhandled, that left "Analyzing…" on
+    // screen forever with nothing to tell you it had died.
+    const analyzeRes = await analyzeUpload(formData).catch(
+      (): AnalyzeUploadResponse => ({
+        ok: false,
+        error: "Upload failed — check your connection and try again.",
+      }),
+    );
 
     if (!analyzeRes.ok) {
       URL.revokeObjectURL(previewUrl);
